@@ -76,10 +76,36 @@
     .card-transferencia { border-top-color: #fd7e14; }
     .card-esperar { border-top-color: #6c757d; }
 
-    .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
-    @media (max-width: 900px) { .charts-row { grid-template-columns: 1fr; } }
-    .chart-container { background: var(--card-bg); padding: 20px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
-    .chart-container h3 { margin-bottom: 15px; color: var(--primary); }
+    /* GRÁFICOS REDUCIDOS */
+    .charts-row { 
+      display: grid; 
+      grid-template-columns: 1fr 1fr; 
+      gap: 20px; 
+      margin-bottom: 20px; 
+    }
+    @media (max-width: 900px) { 
+      .charts-row { grid-template-columns: 1fr; } 
+    }
+    .chart-container { 
+      background: var(--card-bg); 
+      padding: 20px; 
+      border-radius: 15px; 
+      box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .chart-container h3 { margin-bottom: 15px; color: var(--primary); text-align: center; }
+    
+    /* AQUÍ ESTÁ EL TRUCO PARA QUE NO SE VEA GIGANTE */
+    .chart-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 300px; /* Tamaño máximo del gráfico */
+      height: 300px;    /* Altura fija para que no se estire */
+      margin: 0 auto;
+    }
 
     .table-container { background: var(--card-bg); padding: 20px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
     .table-container h3 { margin-bottom: 15px; color: var(--primary); }
@@ -203,14 +229,19 @@
     </div>
   </div>
 
+  <!-- GRÁFICOS REDUCIDOS -->
   <div class="charts-row">
     <div class="chart-container">
-      <h3>Gráfico: Distribución de Elecciones</h3>
-      <canvas id="graficoElecciones"></canvas>
+      <h3>Distribución de Elecciones</h3>
+      <div class="chart-wrapper">
+        <canvas id="graficoElecciones"></canvas>
+      </div>
     </div>
     <div class="chart-container">
-      <h3>Gráfico: Distribución del Dinero (USD)</h3>
-      <canvas id="graficoDinero"></canvas>
+      <h3>Distribución del Dinero (USD)</h3>
+      <div class="chart-wrapper">
+        <canvas id="graficoDinero"></canvas>
+      </div>
     </div>
   </div>
 
@@ -260,21 +291,25 @@
     
     let miGraficoElecciones = null;
     let miGraficoDinero = null;
-    let registrosMemoria = []; // Respaldo en caso de que localStorage falle en local
+    let registrosMemoria = []; 
 
     document.addEventListener('DOMContentLoaded', function() {
-      // 1. Inicializar gráficos
       try {
         const ctxElecciones = document.getElementById('graficoElecciones').getContext('2d');
         const ctxDinero = document.getElementById('graficoDinero').getContext('2d');
         
+        // Configuración para que se adapten al contenedor pequeño
         miGraficoElecciones = new Chart(ctxElecciones, {
           type: 'pie',
           data: {
             labels: ['Efectivo', 'Tarjeta', 'Transferencia', 'Esperar'],
             datasets: [{ data: [0,0,0,0], backgroundColor: ['#28a745', '#007bff', '#fd7e14', '#6c757d'], borderWidth: 2, borderColor: '#fff' }]
           },
-          options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+          options: { 
+            responsive: true, 
+            maintainAspectRatio: false, // Clave para que respete el height del CSS
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: {size: 11} } } } 
+          }
         });
 
         miGraficoDinero = new Chart(ctxDinero, {
@@ -283,19 +318,21 @@
             labels: ['Efectivo USD', 'Tarjeta USD', 'Transferencia'],
             datasets: [{ data: [0,0,0], backgroundColor: ['#28a745', '#007bff', '#fd7e14'], borderWidth: 2, borderColor: '#fff' }]
           },
-          options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+          options: { 
+            responsive: true, 
+            maintainAspectRatio: false, // Clave para que respete el height del CSS
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: {size: 11} } } } 
+          }
         });
       } catch (e) {
         console.log("Error al cargar gráficos:", e);
       }
-      
-      // 2. Cargar datos iniciales
       actualizarInterfaz();
     });
 
     function obtenerDatos() {
       try {
-        const datos = localStorage.getItem('registrosEsen_v3');
+        const datos = localStorage.getItem('registrosEsen_v4');
         return datos ? JSON.parse(datos) : registrosMemoria;
       } catch(e) {
         return registrosMemoria;
@@ -303,9 +340,9 @@
     }
 
     function guardarDatos(lista) {
-      registrosMemoria = lista; // Guardar en memoria siempre
+      registrosMemoria = lista; 
       try {
-        localStorage.setItem('registrosEsen_v3', JSON.stringify(lista));
+        localStorage.setItem('registrosEsen_v4', JSON.stringify(lista));
       } catch(e) {
         console.log("Aviso: No se pudo guardar en LocalStorage (Modo Local)");
       }
@@ -368,7 +405,7 @@
     function borrarDatos() {
       if (confirm('¡CUIDADO! Esto borrará TODOS los registros. ¿Continuar?')) {
         registrosMemoria = [];
-        try { localStorage.removeItem('registrosEsen_v3'); } catch(e) {}
+        try { localStorage.removeItem('registrosEsen_v4'); } catch(e) {}
         actualizarInterfaz();
       }
     }
