@@ -78,6 +78,7 @@
     .card-transferencia { border-top-color: #fd7e14; }
     .card-esperar { border-top-color: #6c757d; }
 
+    /* GRÁFICOS */
     .charts-row { 
       display: flex; 
       justify-content: center; 
@@ -111,7 +112,7 @@
     .table-container h3 { margin-bottom: 15px; color: var(--primary); }
     
     .filters-bar {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 15px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 15px;
       background: #f8f9fa; padding: 15px; border-radius: 10px; border: 1px solid #eee;
     }
     .filters-bar input, .filters-bar select {
@@ -189,7 +190,6 @@
         <label>Moneda</label>
         <input type="text" id="input-moneda" placeholder="Ej: USD / CUP / MLC">
       </div>
-      <!-- NUEVA COLUMNA: FECHA -->
       <div class="form-group">
         <label>Fecha de Registro</label>
         <input type="date" id="input-fecha">
@@ -241,6 +241,7 @@
     </div>
   </div>
 
+  <!-- 3 GRÁFICOS: Elecciones, USD y CUP -->
   <div class="charts-row">
     <div class="chart-container">
       <h3>Distribución de Elecciones</h3>
@@ -292,7 +293,7 @@
             <th>Moneda</th>
             <th>Opción</th>
             <th>Monto</th>
-            <th style="display:none;">Ordenar</th>
+            <th style="display:none;">Orden</th>
             <th style="display:none;">Borrar</th>
           </tr>
         </thead>
@@ -315,7 +316,6 @@
     let registrosMemoria = [];
 
     document.addEventListener('DOMContentLoaded', function() {
-      // Poner fecha de hoy por defecto en el formulario
       document.getElementById('input-fecha').valueAsDate = new Date();
 
       try {
@@ -595,7 +595,6 @@
         if (r.opcion === 'transferencia') { claseBadge = 'badge-transferencia'; textoOpcion = 'Transferencia'; }
         if (r.opcion === 'esperar') { claseBadge = 'badge-esperar'; textoOpcion = 'Esperar'; }
 
-        // Formatear la fecha para mostrarla bonita (DD/MM/YYYY)
         let fechaMostrar = r.fecha;
         if(r.fecha && r.fecha.includes('-')){
           const partes = r.fecha.split('-');
