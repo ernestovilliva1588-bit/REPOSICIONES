@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Reposiciones La Habana - Panel Estadístico</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
@@ -52,6 +53,7 @@ th{background:#f8f9fa;color:var(--primary);position:sticky;top:0}
 .btn-edit{background:#ffc107;color:#333;border:none;border-radius:4px;padding:4px 8px;cursor:pointer;margin-right:5px;font-size:.85rem}
 .btn-save-edit{background:#28a745;color:#fff;border:none;border-radius:4px;padding:4px 8px;cursor:pointer;margin-right:5px;font-size:.85rem}
 .btn-cancel-edit{background:#dc3545;color:#fff;border:none;border-radius:4px;padding:4px 8px;cursor:pointer;font-size:.85rem}
+.sort-icon{font-size:.75rem;margin-left:4px}
 .footer-banner{position:fixed;bottom:0;left:0;width:100%;background:#1a252f;color:#ffd700;text-align:center;padding:10px;font-size:.9rem;font-weight:bold;letter-spacing:1px;z-index:1000}
 @media print{body{background:#fff;padding:0}.header,.form-container,.btn-header,.btn-add,.footer-banner,.filters-bar{display:none!important}.total-card,.option-card,.chart-container,.table-container{box-shadow:none;border:1px solid #ccc}.charts-row{display:block;text-align:center}.chart-container{margin-bottom:20px;display:inline-block}table{font-size:12px}}
 </style>
@@ -116,10 +118,25 @@ th{background:#f8f9fa;color:var(--primary);position:sticky;top:0}
 <option value="todas">Todas las Opciones</option><option value="efectivo">Efectivo</option>
 <option value="tarjeta">Tarjeta</option><option value="transferencia">Transferencia</option><option value="esperar">Esperar</option>
 </select>
+<button class="btn-order" onclick="resetOrden()" title="Volver al orden manual" style="padding:8px;font-size:.9rem">↺ Orden manual</button>
 </div>
 <div style="max-height:400px;overflow-y:auto">
-<table><thead><tr><th>Fecha</th><th>Carnet</th><th>Nombre</th><th>Año</th><th>Escalafón</th><th>Moneda</th><th>Opción</th><th>Monto</th><th>Acciones</th></tr></thead>
-<tbody id="tabla-registros"></tbody></table>
+<table>
+<thead>
+<tr>
+<th onclick="ordenarPor('fecha')" style="cursor:pointer" id="th-fecha">Fecha <span class="sort-icon"></span></th>
+<th onclick="ordenarPor('carnet')" style="cursor:pointer" id="th-carnet">Carnet <span class="sort-icon"></span></th>
+<th onclick="ordenarPor('nombre')" style="cursor:pointer" id="th-nombre">Nombre <span class="sort-icon"></span></th>
+<th onclick="ordenarPor('anio')" style="cursor:pointer" id="th-anio">Año <span class="sort-icon"></span></th>
+<th onclick="ordenarPor('escalafon')" style="cursor:pointer" id="th-escalafon">Escalafón <span class="sort-icon"></span></th>
+<th onclick="ordenarPor('moneda')" style="cursor:pointer" id="th-moneda">Moneda <span class="sort-icon"></span></th>
+<th onclick="ordenarPor('opcion')" style="cursor:pointer" id="th-opcion">Opción <span class="sort-icon"></span></th>
+<th onclick="ordenarPor('monto')" style="cursor:pointer" id="th-monto">Monto <span class="sort-icon"></span></th>
+<th>Acciones</th>
+</tr>
+</thead>
+<tbody id="tabla-registros"></tbody>
+</table>
 </div>
 </div>
 <div class="footer-banner">Creador: Ernesto Villivá Ibañez - IT MANAGER</div>
@@ -127,6 +144,7 @@ th{background:#f8f9fa;color:var(--primary);position:sticky;top:0}
 const MONTO_FIJO_USD=6500, TASA_CUP=320;
 let miGraficoElecciones=null,miGraficoDinero=null,miGraficoCUP=null;
 let registrosMemoria=[], modoEdicionGlobal=false;
+let ordenColumna=null, ordenDireccion='desc';
 
 document.addEventListener('DOMContentLoaded',function(){
 document.getElementById('input-fecha').valueAsDate=new Date();
@@ -142,16 +160,144 @@ function obtenerDatos(){try{const d=localStorage.getItem('registrosEsen_v10');re
 function guardarDatos(l){registrosMemoria=l;try{localStorage.setItem('registrosEsen_v10',JSON.stringify(l))}catch(e){}actualizarInterfaz()}
 function guardarManual(){try{localStorage.setItem('registrosEsen_v10',JSON.stringify(obtenerDatos()));alert('✅ Datos guardados.')}catch(e){alert('❌ Usa Exportar JSON.')}}
 function toggleModoEdicion(){modoEdicionGlobal=!modoEdicionGlobal;const b=document.getElementById('btn-modo-edicion');b.textContent=modoEdicionGlobal?'✏️ Modo Edición: ON':'✏️ Modo Edición: OFF';b.classList.toggle('active',modoEdicionGlobal);actualizarTabla()}
-function moverFila(index,d){let r=obtenerDatos();const i=r.length-1-index;if(d==='arriba'&&i<r.length-1){[r[i],r[i+1]]=[r[i+1],r[i]];guardarDatos(r)}else if(d==='abajo'&&i>0){[r[i],r[i-1]]=[r[i-1],r[i]];guardarDatos(r)}}
-function activarEdicion(id){modoEdicionGlobal=false;const b=document.getElementById('btn-modo-edicion');b.textContent='✏️ Modo Edición: OFF';b.classList.remove('active');const r=obtenerDatos().find(x=>x.id===id);if(!r)return;const f=document.getElementById(`fila-${id}`);if(!f)return;f.innerHTML=`<td><input type="date" id="edit-fecha-${id}" value="${r.fecha}" class="edit-input"></td><td><input type="text" id="edit-carnet-${id}" value="${r.carnet}" class="edit-input"></td><td><input type="text" id="edit-nombre-${id}" value="${r.nombre}" class="edit-input"></td><td><input type="text" id="edit-anio-${id}" value="${r.anio}" class="edit-input"></td><td><input type="text" id="edit-escalafon-${id}" value="${r.escalafon}" class="edit-input"></td><td><input type="text" id="edit-moneda-${id}" value="${r.moneda}" class="edit-input"></td><td><select id="edit-opcion-${id}" class="edit-input"><option value="efectivo"${r.opcion==='efectivo'?' selected':''}>Efectivo</option><option value="tarjeta"${r.opcion==='tarjeta'?' selected':''}>Tarjeta</option><option value="transferencia"${r.opcion==='transferencia'?' selected':''}>Transferencia</option><option value="esperar"${r.opcion==='esperar'?' selected':''}>Esperar</option></select></td><td>$<input type="number" id="edit-monto-${id}" value="${r.monto}" class="edit-input" style="width:70px"></td><td><button class="btn-save-edit" onclick="guardarEdicion(${id})">💾</button><button class="btn-cancel-edit" onclick="actualizarTabla()">❌</button></td>`}
-function guardarEdicion(id){let r=obtenerDatos();const i=r.findIndex(x=>x.id===id);if(i===-1)return;const g=n=>document.getElementById(`edit-${n}-${id}`).value.trim();const fecha=g('fecha'),carnet=g('carnet'),nombre=g('nombre'),anio=g('anio')||'N/A',escalafon=g('escalafon')||'S/N',moneda=g('moneda')||'N/A';const opcion=document.getElementById(`edit-opcion-${id}`).value;const monto=parseFloat(document.getElementById(`edit-monto-${id}`).value)||0;if(!carnet||!nombre){alert('⚠️ Carnet y Nombre obligatorios.');return}if(r.some((x,j)=>j!==i&&x.carnet===carnet)){alert('⚠️ Carnet duplicado.');return}Object.assign(r[i],{fecha,carnet,nombre,anio,escalafon,moneda,opcion,monto});guardarDatos(r);alert('✅ Cambios guardados.')}
-  function agregarRegistro(){const carnet=document.getElementById('input-carnet').value.trim();const nombre=document.getElementById('input-nombre').value.trim();const anio=document.getElementById('input-año').value.trim()||'N/A';const escalafon=document.getElementById('input-escalafon').value.trim()||'S/N';const moneda=document.getElementById('input-moneda').value.trim()||'N/A';const fecha=document.getElementById('input-fecha').value||new Date().toISOString().split('T')[0];const opcion=document.getElementById('input-opcion').value;if(!carnet||!nombre){alert('⚠️ Carnet y Nombre obligatorios.');return}const r=obtenerDatos();if(r.some(x=>x.carnet===carnet)){alert('⚠️ Carnet ya existe.');return}r.push({id:Date.now(),fecha,carnet,nombre,anio,escalafon,moneda,opcion,monto:opcion==='esperar'?0:MONTO_FIJO_USD});guardarDatos(r);alert(`✅ Guardado: ${nombre}`);['input-carnet','input-nombre','input-año','input-escalafon','input-moneda'].forEach(i=>document.getElementById(i).value='');document.getElementById('input-fecha').valueAsDate=new Date();document.getElementById('input-opcion').value='efectivo'}
+
+function ordenarPor(columna){
+if(ordenColumna===columna){ordenDireccion=ordenDireccion==='asc'?'desc':'asc'}
+else{ordenColumna=columna;ordenDireccion='asc'}
+actualizarTabla();
+}
+function resetOrden(){ordenColumna=null;ordenDireccion='desc';actualizarTabla()}
+
+function moverFila(index,d){
+if(ordenColumna){ordenColumna=null;ordenDireccion='desc'}
+let r=obtenerDatos();const i=r.length-1-index;
+if(d==='arriba'&&i<r.length-1){[r[i],r[i+1]]=[r[i+1],r[i]];guardarDatos(r)}
+else if(d==='abajo'&&i>0){[r[i],r[i-1]]=[r[i-1],r[i]];guardarDatos(r)}
+}
+
+function activarEdicion(id){
+modoEdicionGlobal=false;const b=document.getElementById('btn-modo-edicion');b.textContent='✏️ Modo Edición: OFF';b.classList.remove('active');
+const r=obtenerDatos().find(x=>x.id===id);if(!r)return;const f=document.getElementById(`fila-${id}`);if(!f)return;
+f.innerHTML=`<td><input type="date" id="edit-fecha-${id}" value="${r.fecha}" class="edit-input"></td><td><input type="text" id="edit-carnet-${id}" value="${r.carnet}" class="edit-input"></td><td><input type="text" id="edit-nombre-${id}" value="${r.nombre}" class="edit-input"></td><td><input type="text" id="edit-anio-${id}" value="${r.anio}" class="edit-input"></td><td><input type="text" id="edit-escalafon-${id}" value="${r.escalafon}" class="edit-input"></td><td><input type="text" id="edit-moneda-${id}" value="${r.moneda}" class="edit-input"></td><td><select id="edit-opcion-${id}" class="edit-input"><option value="efectivo"${r.opcion==='efectivo'?' selected':''}>Efectivo</option><option value="tarjeta"${r.opcion==='tarjeta'?' selected':''}>Tarjeta</option><option value="transferencia"${r.opcion==='transferencia'?' selected':''}>Transferencia</option><option value="esperar"${r.opcion==='esperar'?' selected':''}>Esperar</option></select></td><td>$<input type="number" id="edit-monto-${id}" value="${r.monto}" class="edit-input" style="width:70px"></td><td><button class="btn-save-edit" onclick="guardarEdicion(${id})">💾</button><button class="btn-cancel-edit" onclick="actualizarTabla()">❌</button></td>`;
+}
+
+function guardarEdicion(id){
+let r=obtenerDatos();const i=r.findIndex(x=>x.id===id);if(i===-1)return;
+const g=n=>document.getElementById(`edit-${n}-${id}`).value.trim();
+const fecha=g('fecha'),carnet=g('carnet'),nombre=g('nombre'),anio=g('anio')||'N/A',escalafon=g('escalafon')||'S/N',moneda=g('moneda')||'N/A';
+const opcion=document.getElementById(`edit-opcion-${id}`).value;
+const monto=parseFloat(document.getElementById(`edit-monto-${id}`).value)||0;
+if(!carnet||!nombre){alert('⚠️ Carnet y Nombre obligatorios.');return}
+if(r.some((x,j)=>j!==i&&x.carnet===carnet)){alert('⚠️ Carnet duplicado.');return}
+Object.assign(r[i],{fecha,carnet,nombre,anio,escalafon,moneda,opcion,monto});
+guardarDatos(r);alert('✅ Cambios guardados.');
+}
+
+function agregarRegistro(){
+const carnet=document.getElementById('input-carnet').value.trim();
+const nombre=document.getElementById('input-nombre').value.trim();
+const anio=document.getElementById('input-año').value.trim()||'N/A';
+const escalafon=document.getElementById('input-escalafon').value.trim()||'S/N';
+const moneda=document.getElementById('input-moneda').value.trim()||'N/A';
+const fecha=document.getElementById('input-fecha').value||new Date().toISOString().split('T')[0];
+const opcion=document.getElementById('input-opcion').value;
+if(!carnet||!nombre){alert('⚠️ Carnet y Nombre obligatorios.');return}
+const r=obtenerDatos();if(r.some(x=>x.carnet===carnet)){alert('⚠️ Carnet ya existe.');return}
+r.push({id:Date.now(),fecha,carnet,nombre,anio,escalafon,moneda,opcion,monto:opcion==='esperar'?0:MONTO_FIJO_USD});
+guardarDatos(r);alert(`✅ Guardado: ${nombre}`);
+['input-carnet','input-nombre','input-año','input-escalafon','input-moneda'].forEach(i=>document.getElementById(i).value='');
+document.getElementById('input-fecha').valueAsDate=new Date();
+document.getElementById('input-opcion').value='efectivo';
+}
+
 function eliminarRegistro(id){if(confirm('¿Eliminar este registro?'))guardarDatos(obtenerDatos().filter(r=>r.id!==id))}
 function borrarDatos(){if(confirm('¡CUIDADO! Borrará TODOS los registros. ¿Continuar?')){registrosMemoria=[];try{localStorage.removeItem('registrosEsen_v10')}catch(e){}actualizarInterfaz()}}
-function exportarJSON(){const r=obtenerDatos();if(!r.length){alert('No hay datos.');return}const b=new Blob([JSON.stringify(r,null,2)],{type:'application/json'});const u=URL.createObjectURL(b);const a=document.createElement('a');const n=new Date();a.href=u;a.download=`registros_reposiciones_${n.toISOString().split('T')[0]}_${n.toTimeString().split(' ')[0].replace(/:/g,'-')}.json`;document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(u)}
-function importarJSON(e){const f=e.target.files[0];if(!f)return;const l=new FileReader();l.onload=function(ev){try{const d=JSON.parse(ev.target.result);if(!Array.isArray(d))throw 0;const rep=confirm('¿REEMPLAZAR datos actuales?\n(Aceptar=Reemplazar, Cancelar=Combinar)');let fin=[];if(rep){fin=d}else{const act=obtenerDatos();const c=new Set(act.map(x=>x.carnet));fin=[...act];d.forEach(n=>{if(!c.has(n.carnet))fin.push(n)})}guardarDatos(fin);alert('✅ Importado.');e.target.value=''}catch(err){alert('❌ JSON inválido.')}};l.readAsText(f)}
-function actualizarInterfaz(){const r=obtenerDatos();let tUSD=0,e=0,t=0,tr=0,es=0,de=0,dt=0,dtr=0;r.forEach(x=>{if(x.opcion==='efectivo'){e++;tUSD+=x.monto;de+=x.monto}if(x.opcion==='tarjeta'){t++;tUSD+=x.monto;dt+=x.monto}if(x.opcion==='transferencia'){tr++;tUSD+=x.monto;dtr+=x.monto}if(x.opcion==='esperar'){es++}});document.getElementById('total-clientes').innerText=r.length;document.getElementById('total-usd').innerText='$'+tUSD.toLocaleString('en-US');document.getElementById('total-cup').innerText=(tUSD*TASA_CUP).toLocaleString('es-CU')+' CUP';document.getElementById('count-efectivo').innerText=e;document.getElementById('count-tarjeta').innerText=t;document.getElementById('count-transferencia').innerText=tr;document.getElementById('count-esperar').innerText=es;if(miGraficoElecciones){miGraficoElecciones.data.datasets[0].data=[e,t,tr,es];miGraficoElecciones.update()}if(miGraficoDinero){miGraficoDinero.data.datasets[0].data=[de,dt,dtr];miGraficoDinero.update()}if(miGraficoCUP){miGraficoCUP.data.datasets[0].data=[de*TASA_CUP,dt*TASA_CUP,dtr*TASA_CUP];miGraficoCUP.update()}actualizarTabla()}
-function actualizarTabla(){const r=obtenerDatos();const b=(document.getElementById('filtro-buscar').value||'').toLowerCase(),an=(document.getElementById('filtro-anio').value||'').toLowerCase(),es=(document.getElementById('filtro-escalafon').value||'').toLowerCase(),mo=(document.getElementById('filtro-moneda').value||'').toLowerCase(),fe=document.getElementById('filtro-fecha').value,op=document.getElementById('filtro-opcion').value;const fil=r.filter(x=>{if(b&&!((x.carnet||'').toLowerCase().includes(b)||(x.nombre||'').toLowerCase().includes(b)))return false;if(an&&!(x.anio||'').toLowerCase().includes(an))return false;if(es&&!(x.escalafon||'').toLowerCase().includes(es))return false;if(mo&&!(x.moneda||'').toLowerCase().includes(mo))return false;if(fe&&x.fecha!==fe)return false;if(op!=='todas'&&x.opcion!==op)return false;return true});const tb=document.getElementById('tabla-registros');if(!fil.length){tb.innerHTML=`<tr><td colspan="9" style="text-align:center;color:#999">No hay registros.</td></tr>`;return}tb.innerHTML=fil.map((x,i)=>{const badge=`badge-${x.opcion}`;const lbl={efectivo:'Efectivo',tarjeta:'Tarjeta',transferencia:'Transferencia',esperar:'Esperar'}[x.opcion]||x.opcion;const m=`$${(x.monto||0).toLocaleString('en-US')}`;if(modoEdicionGlobal){return `<tr id="fila-${x.id}"><td><input type="date" id="edit-fecha-${x.id}" value="${x.fecha}" class="edit-input"></td><td><input type="text" id="edit-carnet-${x.id}" value="${x.carnet}" class="edit-input"></td><td><input type="text" id="edit-nombre-${x.id}" value="${x.nombre}" class="edit-input"></td><td><input type="text" id="edit-anio-${x.id}" value="${x.anio}" class="edit-input"></td><td><input type="text" id="edit-escalafon-${x.id}" value="${x.escalafon}" class="edit-input"></td><td><input type="text" id="edit-moneda-${x.id}" value="${x.moneda}" class="edit-input"></td><td><select id="edit-opcion-${x.id}" class="edit-input"><option value="efectivo"${x.opcion==='efectivo'?' selected':''}>Efectivo</option><option value="tarjeta"${x.opcion==='tarjeta'?' selected':''}>Tarjeta</option><option value="transferencia"${x.opcion==='transferencia'?' selected':''}>Transferencia</option><option value="esperar"${x.opcion==='esperar'?' selected':''}>Esperar</option></select></td><td>$<input type="number" id="edit-monto-${x.id}" value="${x.monto}" class="edit-input" style="width:70px"></td><td><button class="btn-save-edit" onclick="guardarEdicion(${x.id})">💾</button><button class="btn-cancel-edit" onclick="actualizarTabla()">❌</button></td></tr>`}return `<tr id="fila-${x.id}"><td>${x.fecha}</td><td>${x.carnet}</td><td>${x.nombre}</td><td>${x.anio}</td><td>${x.escalafon}</td><td>${x.moneda}</td><td><span class="badge ${badge}">${lbl}</span></td><td>${m}</td><td><button class="btn-edit" onclick="activarEdicion(${x.id})" title="Editar">✏️</button><button class="btn-order" onclick="moverFila(${i},'arriba')" title="Subir">⬆️</button><button class="btn-order" onclick="moverFila(${i},'abajo')" title="Bajar">⬇️</button><button class="btn-cancel-edit" onclick="eliminarRegistro(${x.id})" title="Eliminar">🗑️</button></td></tr>`}).join('')}
+
+function exportarJSON(){
+const r=obtenerDatos();if(!r.length){alert('No hay datos.');return}
+const b=new Blob([JSON.stringify(r,null,2)],{type:'application/json'});const u=URL.createObjectURL(b);const a=document.createElement('a');const n=new Date();
+a.href=u;a.download=`registros_reposiciones_${n.toISOString().split('T')[0]}_${n.toTimeString().split(' ')[0].replace(/:/g,'-')}.json`;
+document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(u);
+}
+
+function importarJSON(e){
+const f=e.target.files[0];if(!f)return;const l=new FileReader();
+l.onload=function(ev){try{
+const d=JSON.parse(ev.target.result);if(!Array.isArray(d))throw 0;
+const rep=confirm('¿REEMPLAZAR datos actuales?\n(Aceptar=Reemplazar, Cancelar=Combinar)');
+let fin=[];if(rep){fin=d}else{const act=obtenerDatos();const c=new Set(act.map(x=>x.carnet));fin=[...act];d.forEach(n=>{if(!c.has(n.carnet))fin.push(n)})}
+guardarDatos(fin);alert('✅ Importado.');e.target.value='';
+}catch(err){alert('❌ JSON inválido.')}};
+l.readAsText(f);
+}
+
+function actualizarInterfaz(){
+const r=obtenerDatos();let tUSD=0,e=0,t=0,tr=0,es=0,de=0,dt=0,dtr=0;
+r.forEach(x=>{if(x.opcion==='efectivo'){e++;tUSD+=x.monto;de+=x.monto}if(x.opcion==='tarjeta'){t++;tUSD+=x.monto;dt+=x.monto}if(x.opcion==='transferencia'){tr++;tUSD+=x.monto;dtr+=x.monto}if(x.opcion==='esperar'){es++}});
+document.getElementById('total-clientes').innerText=r.length;
+document.getElementById('total-usd').innerText='$'+tUSD.toLocaleString('en-US');
+document.getElementById('total-cup').innerText=(tUSD*TASA_CUP).toLocaleString('es-CU')+' CUP';
+document.getElementById('count-efectivo').innerText=e;
+document.getElementById('count-tarjeta').innerText=t;
+document.getElementById('count-transferencia').innerText=tr;
+document.getElementById('count-esperar').innerText=es;
+if(miGraficoElecciones){miGraficoElecciones.data.datasets[0].data=[e,t,tr,es];miGraficoElecciones.update()}
+if(miGraficoDinero){miGraficoDinero.data.datasets[0].data=[de,dt,dtr];miGraficoDinero.update()}
+if(miGraficoCUP){miGraficoCUP.data.datasets[0].data=[de*TASA_CUP,dt*TASA_CUP,dtr*TASA_CUP];miGraficoCUP.update()}
+actualizarTabla();
+}
+
+function actualizarTabla(){
+const r=obtenerDatos();
+const b=(document.getElementById('filtro-buscar').value||'').toLowerCase(),
+an=(document.getElementById('filtro-anio').value||'').toLowerCase(),
+es=(document.getElementById('filtro-escalafon').value||'').toLowerCase(),
+mo=(document.getElementById('filtro-moneda').value||'').toLowerCase(),
+fe=document.getElementById('filtro-fecha').value,
+op=document.getElementById('filtro-opcion').value;
+
+let fil=r.filter(x=>{
+if(b&&!((x.carnet||'').toLowerCase().includes(b)||(x.nombre||'').toLowerCase().includes(b)))return false;
+if(an&&!(x.anio||'').toLowerCase().includes(an))return false;
+if(es&&!(x.escalafon||'').toLowerCase().includes(es))return false;
+if(mo&&!(x.moneda||'').toLowerCase().includes(mo))return false;
+if(fe&&x.fecha!==fe)return false;
+if(op!=='todas'&&x.opcion!==op)return false;
+return true;
+});
+
+if(ordenColumna){
+fil.sort((a,c)=>{
+let va=a[ordenColumna],vc=c[ordenColumna];
+if(ordenColumna==='monto'){va=Number(va)||0;vc=Number(vc)||0}
+else{va=(va??'').toString().toLowerCase();vc=(vc??'').toString().toLowerCase()}
+if(va<vc)return ordenDireccion==='asc'?-1:1;
+if(va>vc)return ordenDireccion==='asc'?1:-1;
+return 0;
+});
+}else{
+fil=[...fil].reverse();
+}
+
+['fecha','carnet','nombre','anio','escalafon','moneda','opcion','monto'].forEach(c=>{
+const th=document.getElementById('th-'+c);if(!th)return;
+const ic=th.querySelector('.sort-icon');
+if(ic)ic.textContent=(ordenColumna===c)?(ordenDireccion==='asc'?'⬆️':'⬇️'):'';
+});
+
+const tb=document.getElementById('tabla-registros');
+if(!fil.length){tb.innerHTML=`<tr><td colspan="9" style="text-align:center;color:#999">No hay registros.</td></tr>`;return}
+
+tb.innerHTML=fil.map((x,i)=>{
+const badge=`badge-${x.opcion}`;
+const lbl={efectivo:'Efectivo',tarjeta:'Tarjeta',transferencia:'Transferencia',esperar:'Esperar'}[x.opcion]||x.opcion;
+const m=`$${(x.monto||0).toLocaleString('en-US')}`;
+if(modoEdicionGlobal){
+return `<tr id="fila-${x.id}"><td><input type="date" id="edit-fecha-${x.id}" value="${x.fecha}" class="edit-input"></td><td><input type="text" id="edit-carnet-${x.id}" value="${x.carnet}" class="edit-input"></td><td><input type="text" id="edit-nombre-${x.id}" value="${x.nombre}" class="edit-input"></td><td><input type="text" id="edit-anio-${x.id}" value="${x.anio}" class="edit-input"></td><td><input type="text" id="edit-escalafon-${x.id}" value="${x.escalafon}" class="edit-input"></td><td><input type="text" id="edit-moneda-${x.id}" value="${x.moneda}" class="edit-input"></td><td><select id="edit-opcion-${x.id}" class="edit-input"><option value="efectivo"${x.opcion==='efectivo'?' selected':''}>Efectivo</option><option value="tarjeta"${x.opcion==='tarjeta'?' selected':''}>Tarjeta</option><option value="transferencia"${x.opcion==='transferencia'?' selected':''}>Transferencia</option><option value="esperar"${x.opcion==='esperar'?' selected':''}>Esperar</option></select></td><td>$<input type="number" id="edit-monto-${x.id}" value="${x.monto}" class="edit-input" style="width:70px"></td><td><button class="btn-save-edit" onclick="guardarEdicion(${x.id})">💾</button><button class="btn-cancel-edit" onclick="actualizarTabla()">❌</button></td></tr>`;
+}
+return `<tr id="fila-${x.id}"><td>${x.fecha}</td><td>${x.carnet}</td><td>${x.nombre}</td><td>${x.anio}</td><td>${x.escalafon}</td><td>${x.moneda}</td><td><span class="badge ${badge}">${lbl}</span></td><td>${m}</td><td><button class="btn-edit" onclick="activarEdicion(${x.id})" title="Editar">✏️</button><button class="btn-order" onclick="moverFila(${i},'arriba')" title="Subir">⬆️</button><button class="btn-order" onclick="moverFila(${i},'abajo')" title="Bajar">⬇️</button><button class="btn-cancel-edit" onclick="eliminarRegistro(${x.id})" title="Eliminar">🗑️</button></td></tr>`;
+}).join('');
+}
 </script>
 </body>
 </html>
