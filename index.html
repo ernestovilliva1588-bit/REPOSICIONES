@@ -78,7 +78,7 @@
     .card-transferencia { border-top-color: #fd7e14; }
     .card-esperar { border-top-color: #6c757d; }
 
-    /* === DISEÑO DE GRÁFICOS === */
+    /* GRÁFICOS */
     .charts-row { 
       display: flex; 
       justify-content: center; 
@@ -101,7 +101,6 @@
       border-bottom: 2px solid #eee;
       padding-bottom: 10px;
     }
-    
     .canvas-box {
       width: 280px;
       height: 280px;
@@ -130,7 +129,6 @@
     .badge-tarjeta { background-color: #007bff; }
     .badge-transferencia { background-color: #fd7e14; }
 
-    /* BOTONES DE ORDEN */
     .btn-order {
       background: #e9ecef; border: 1px solid #ccc; border-radius: 4px; 
       cursor: pointer; padding: 2px 6px; font-size: 0.8rem; margin: 0 2px;
@@ -239,7 +237,7 @@
     </div>
   </div>
 
-  <!-- GRÁFICOS DE ALTA CALIDAD (3 Gráficos ahora) -->
+  <!-- 3 GRÁFICOS: Elecciones, USD y CUP -->
   <div class="charts-row">
     <div class="chart-container">
       <h3>Distribución de Elecciones</h3>
@@ -253,7 +251,6 @@
         <canvas id="graficoDinero"></canvas>
       </div>
     </div>
-    <!-- NUEVO GRÁFICO EN CUP -->
     <div class="chart-container">
       <h3>Distribución del Dinero (CUP)</h3>
       <div class="canvas-box">
@@ -290,8 +287,8 @@
             <th>Moneda</th>
             <th>Opción</th>
             <th>Monto</th>
-            <th style="display:none;">Orden</th>
-            <th style="display:none;">Acción</th>
+            <th style="display:none;">Ordenar</th>
+            <th style="display:none;">Borrar</th>
           </tr>
         </thead>
         <tbody id="tabla-registros"></tbody>
@@ -318,7 +315,7 @@
         const ctxDinero = document.getElementById('graficoDinero').getContext('2d');
         const ctxCUP = document.getElementById('graficoCUP').getContext('2d');
         
-        // Gráfico 1
+        // Gráfico 1: Elecciones
         miGraficoElecciones = new Chart(ctxElecciones, {
           type: 'doughnut',
           data: {
@@ -328,7 +325,7 @@
           options: { responsive: true, maintainAspectRatio: false, cutout: '60%', plugins: { legend: { position: 'bottom', labels: { padding: 15, font: {size: 12, weight: 'bold'} } } } }
         });
 
-        // Gráfico 2
+        // Gráfico 2: Dinero USD
         miGraficoDinero = new Chart(ctxDinero, {
           type: 'doughnut',
           data: {
@@ -338,7 +335,7 @@
           options: { responsive: true, maintainAspectRatio: false, cutout: '60%', plugins: { legend: { position: 'bottom', labels: { padding: 15, font: {size: 12, weight: 'bold'} } }, tooltip: { callbacks: { label: function(context) { return ' $' + context.raw.toLocaleString('en-US'); } } } } }
         });
 
-        // Gráfico 3: CUP
+        // Gráfico 3: Dinero CUP
         miGraficoCUP = new Chart(ctxCUP, {
           type: 'doughnut',
           data: {
@@ -371,7 +368,7 @@
       actualizarInterfaz();
     }
 
-    // NUEVO: Guardado Manual
+    // BOTÓN DE GUARDAR MANUAL
     function guardarManual() {
       const registros = obtenerDatos();
       try {
@@ -386,17 +383,14 @@
     function moverFila(index, direccion) {
       let registros = obtenerDatos();
       
-      // Como la tabla se muestra invertida (los más nuevos arriba), 
-      // el index 0 de la tabla visual no es el index 0 del arreglo real.
+      // La tabla se muestra invertida (los más nuevos arriba)
       const indexReal = registros.length - 1 - index;
       
       if (direccion === 'arriba' && indexReal < registros.length - 1) {
-        // Intercambiar con el siguiente en el arreglo (que se ve arriba en la tabla)
         [registros[indexReal], registros[indexReal + 1]] = [registros[indexReal + 1], registros[indexReal]];
         guardarDatos(registros);
       } 
       else if (direccion === 'abajo' && indexReal > 0) {
-        // Intercambiar con el anterior en el arreglo (que se ve abajo en la tabla)
         [registros[indexReal], registros[indexReal - 1]] = [registros[indexReal - 1], registros[indexReal]];
         guardarDatos(registros);
       }
@@ -535,7 +529,6 @@
       document.getElementById('count-transferencia').innerText = opTransferencia;
       document.getElementById('count-esperar').innerText = opEsperar;
 
-      // Actualizar los 3 gráficos
       if(miGraficoElecciones) {
         miGraficoElecciones.data.datasets[0].data = [opEfectivo, opTarjeta, opTransferencia, opEsperar];
         miGraficoElecciones.update();
@@ -572,7 +565,6 @@
       const tbody = document.getElementById('tabla-registros');
       tbody.innerHTML = '';
 
-      // Se muestran en orden inverso (los últimos agregados arriba)
       const registrosFiltrados = registros.filter(r => {
         const coincideBuscar = r.nombre.toLowerCase().includes(fBuscar) || r.carnet.toLowerCase().includes(fBuscar);
         const coincideAnio = fAnio === '' || r.anio === fAnio;
@@ -587,7 +579,7 @@
         return;
       }
 
-      // Dibujamos la tabla (ordenados del más nuevo al más viejo)
+      // Dibujar tabla en orden inverso (los últimos agregados arriba)
       [...registrosFiltrados].reverse().forEach((r, index) => {
         let claseBadge = '';
         let textoOpcion = '';
