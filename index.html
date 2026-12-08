@@ -76,34 +76,30 @@
     .card-transferencia { border-top-color: #fd7e14; }
     .card-esperar { border-top-color: #6c757d; }
 
-    /* GRÁFICOS REDUCIDOS */
+    /* === CONTENEDOR DE GRÁFICOS FIJADO === */
     .charts-row { 
-      display: grid; 
-      grid-template-columns: 1fr 1fr; 
-      gap: 20px; 
+      display: flex; 
+      justify-content: center; 
+      gap: 30px; 
       margin-bottom: 20px; 
-    }
-    @media (max-width: 900px) { 
-      .charts-row { grid-template-columns: 1fr; } 
+      flex-wrap: wrap;
     }
     .chart-container { 
       background: var(--card-bg); 
-      padding: 20px; 
+      padding: 15px; 
       border-radius: 15px; 
       box-shadow: 0 4px 10px rgba(0,0,0,0.05);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
+      text-align: center;
+      /* Forzamos el ancho del cuadro */
+      width: 300px; 
     }
-    .chart-container h3 { margin-bottom: 15px; color: var(--primary); text-align: center; }
+    .chart-container h3 { margin-bottom: 10px; color: var(--primary); font-size: 1rem; }
     
-    /* AQUÍ ESTÁ EL TRUCO PARA QUE NO SE VEA GIGANTE */
-    .chart-wrapper {
+    /* Aquí está la magia: Caja estricta de 250x250 */
+    .canvas-box {
+      width: 250px !important;
+      height: 250px !important;
       position: relative;
-      width: 100%;
-      max-width: 300px; /* Tamaño máximo del gráfico */
-      height: 300px;    /* Altura fija para que no se estire */
       margin: 0 auto;
     }
 
@@ -140,8 +136,8 @@
       .header, .form-container, .btn-header, .btn-add, .btn-eliminar, .footer-banner, .filters-bar { display: none !important; }
       .total-card, .option-card { box-shadow: none; border: 1px solid #ccc; }
       .chart-container, .table-container { box-shadow: none; border: 1px solid #ccc; page-break-inside: avoid; }
-      .charts-row { display: block; }
-      .chart-container { margin-bottom: 20px; }
+      .charts-row { display: block; text-align: center; }
+      .chart-container { margin-bottom: 20px; display: inline-block; }
       table { font-size: 12px; }
     }
   </style>
@@ -229,17 +225,17 @@
     </div>
   </div>
 
-  <!-- GRÁFICOS REDUCIDOS -->
+  <!-- GRÁFICOS -->
   <div class="charts-row">
     <div class="chart-container">
       <h3>Distribución de Elecciones</h3>
-      <div class="chart-wrapper">
+      <div class="canvas-box">
         <canvas id="graficoElecciones"></canvas>
       </div>
     </div>
     <div class="chart-container">
       <h3>Distribución del Dinero (USD)</h3>
-      <div class="chart-wrapper">
+      <div class="canvas-box">
         <canvas id="graficoDinero"></canvas>
       </div>
     </div>
@@ -291,14 +287,14 @@
     
     let miGraficoElecciones = null;
     let miGraficoDinero = null;
-    let registrosMemoria = []; 
+    let registrosMemoria = [];
 
     document.addEventListener('DOMContentLoaded', function() {
       try {
         const ctxElecciones = document.getElementById('graficoElecciones').getContext('2d');
         const ctxDinero = document.getElementById('graficoDinero').getContext('2d');
         
-        // Configuración para que se adapten al contenedor pequeño
+        // responsive: false hace que Chart.js respete el CSS estricto (250x250)
         miGraficoElecciones = new Chart(ctxElecciones, {
           type: 'pie',
           data: {
@@ -306,22 +302,22 @@
             datasets: [{ data: [0,0,0,0], backgroundColor: ['#28a745', '#007bff', '#fd7e14', '#6c757d'], borderWidth: 2, borderColor: '#fff' }]
           },
           options: { 
-            responsive: true, 
-            maintainAspectRatio: false, // Clave para que respete el height del CSS
-            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: {size: 11} } } } 
+            responsive: false, 
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: {size: 10} } } } 
           }
         });
 
         miGraficoDinero = new Chart(ctxDinero, {
           type: 'pie',
           data: {
-            labels: ['Efectivo USD', 'Tarjeta USD', 'Transferencia'],
+            labels: ['Efectivo', 'Tarjeta', 'Transfer.'],
             datasets: [{ data: [0,0,0], backgroundColor: ['#28a745', '#007bff', '#fd7e14'], borderWidth: 2, borderColor: '#fff' }]
           },
           options: { 
-            responsive: true, 
-            maintainAspectRatio: false, // Clave para que respete el height del CSS
-            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: {size: 11} } } } 
+            responsive: false, 
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: {size: 10} } } } 
           }
         });
       } catch (e) {
@@ -332,7 +328,7 @@
 
     function obtenerDatos() {
       try {
-        const datos = localStorage.getItem('registrosEsen_v4');
+        const datos = localStorage.getItem('registrosEsen_v6');
         return datos ? JSON.parse(datos) : registrosMemoria;
       } catch(e) {
         return registrosMemoria;
@@ -342,7 +338,7 @@
     function guardarDatos(lista) {
       registrosMemoria = lista; 
       try {
-        localStorage.setItem('registrosEsen_v4', JSON.stringify(lista));
+        localStorage.setItem('registrosEsen_v6', JSON.stringify(lista));
       } catch(e) {
         console.log("Aviso: No se pudo guardar en LocalStorage (Modo Local)");
       }
@@ -405,7 +401,7 @@
     function borrarDatos() {
       if (confirm('¡CUIDADO! Esto borrará TODOS los registros. ¿Continuar?')) {
         registrosMemoria = [];
-        try { localStorage.removeItem('registrosEsen_v4'); } catch(e) {}
+        try { localStorage.removeItem('registrosEsen_v6'); } catch(e) {}
         actualizarInterfaz();
       }
     }
