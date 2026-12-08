@@ -78,7 +78,6 @@
     .card-transferencia { border-top-color: #fd7e14; }
     .card-esperar { border-top-color: #6c757d; }
 
-    /* GRÁFICOS */
     .charts-row { 
       display: flex; 
       justify-content: center; 
@@ -134,6 +133,27 @@
       cursor: pointer; padding: 2px 6px; font-size: 0.8rem; margin: 0 2px;
     }
     .btn-order:hover { background: #d3d9df; }
+
+    /* ESTILOS PARA EDICIÓN */
+    .edit-input {
+      width: 100%;
+      padding: 5px;
+      border: 1px solid #28a745;
+      border-radius: 4px;
+      font-size: 0.85rem;
+    }
+    .btn-edit {
+      background: #ffc107; color: #333; border: none; border-radius: 4px;
+      padding: 4px 8px; cursor: pointer; margin-right: 5px; font-size: 0.85rem;
+    }
+    .btn-save-edit {
+      background: #28a745; color: white; border: none; border-radius: 4px;
+      padding: 4px 8px; cursor: pointer; margin-right: 5px; font-size: 0.85rem;
+    }
+    .btn-cancel-edit {
+      background: #dc3545; color: white; border: none; border-radius: 4px;
+      padding: 4px 8px; cursor: pointer; font-size: 0.85rem;
+    }
 
     .footer-banner {
       position: fixed; bottom: 0; left: 0; width: 100%;
@@ -241,7 +261,6 @@
     </div>
   </div>
 
-  <!-- 3 GRÁFICOS: Elecciones, USD y CUP -->
   <div class="charts-row">
     <div class="chart-container">
       <h3>Distribución de Elecciones</h3>
@@ -264,7 +283,7 @@
   </div>
 
   <div class="table-container">
-    <h3>Registros Guardados y Filtros (Ordenables)</h3>
+    <h3>Registros Guardados y Filtros (Edición Manual)</h3>
     
     <div class="filters-bar">
       <input type="text" id="filtro-buscar" placeholder="🔍 Buscar por Carnet o Nombre..." oninput="actualizarTabla()">
@@ -293,8 +312,7 @@
             <th>Moneda</th>
             <th>Opción</th>
             <th>Monto</th>
-            <th style="display:none;">Orden</th>
-            <th style="display:none;">Borrar</th>
+            <th style="display:none;">Acciones</th>
           </tr>
         </thead>
         <tbody id="tabla-registros"></tbody>
@@ -358,7 +376,7 @@
 
     function obtenerDatos() {
       try {
-        const datos = localStorage.getItem('registrosEsen_v9');
+        const datos = localStorage.getItem('registrosEsen_v10');
         return datos ? JSON.parse(datos) : registrosMemoria;
       } catch(e) {
         return registrosMemoria;
@@ -368,7 +386,7 @@
     function guardarDatos(lista) {
       registrosMemoria = lista; 
       try {
-        localStorage.setItem('registrosEsen_v9', JSON.stringify(lista));
+        localStorage.setItem('registrosEsen_v10', JSON.stringify(lista));
       } catch(e) {}
       actualizarInterfaz();
     }
@@ -376,7 +394,7 @@
     function guardarManual() {
       const registros = obtenerDatos();
       try {
-        localStorage.setItem('registrosEsen_v9', JSON.stringify(registros));
+        localStorage.setItem('registrosEsen_v10', JSON.stringify(registros));
         alert('✅ ¡Datos guardados en la memoria del navegador exitosamente!');
       } catch(e) {
         alert('❌ No se pudo guardar en el navegador. Usa Exportar JSON.');
@@ -395,6 +413,79 @@
         [registros[indexReal], registros[indexReal - 1]] = [registros[indexReal - 1], registros[indexReal]];
         guardarDatos(registros);
       }
+    }
+
+    // NUEVA FUNCIÓN PARA CAMBIAR EL MODO EDICIÓN
+    function activarEdicion(id) {
+      const fila = document.getElementById(`fila-${id}`);
+      if(!fila) return;
+
+      const registros = obtenerDatos();
+      const r = registros.find(reg => reg.id === id);
+      if(!r) return;
+
+      // Reemplazar la fila con inputs
+      fila.innerHTML = `
+        <td><input type="date" id="edit-fecha-${id}" value="${r.fecha}" class="edit-input"></td>
+        <td><input type="text" id="edit-carnet-${id}" value="${r.carnet}" class="edit-input"></td>
+        <td><input type="text" id="edit-nombre-${id}" value="${r.nombre}" class="edit-input"></td>
+        <td><input type="text" id="edit-anio-${id}" value="${r.anio}" class="edit-input"></td>
+        <td><input type="text" id="edit-escalafon-${id}" value="${r.escalafon}" class="edit-input"></td>
+        <td><input type="text" id="edit-moneda-${id}" value="${r.moneda}" class="edit-input"></td>
+        <td>
+          <select id="edit-opcion-${id}" class="edit-input">
+            <option value="efectivo" ${r.opcion === 'efectivo' ? 'selected' : ''}>Efectivo</option>
+            <option value="tarjeta" ${r.opcion === 'tarjeta' ? 'selected' : ''}>Tarjeta</option>
+            <option value="transferencia" ${r.opcion === 'transferencia' ? 'selected' : ''}>Transferencia</option>
+            <option value="esperar" ${r.opcion === 'esperar' ? 'selected' : ''}>Esperar</option>
+          </select>
+        </td>
+        <td>$<input type="number" id="edit-monto-${id}" value="${r.monto}" class="edit-input" style="width: 70px;"></td>
+        <td class="btn-eliminar">
+          <button class="btn-save-edit" onclick="guardarEdicion(${id})" title="Guardar">💾</button>
+          <button class="btn-cancel-edit" onclick="actualizarTabla()" title="Cancelar">❌</button>
+        </td>
+      `;
+      
+      fila.querySelectorAll('.btn-eliminar').forEach(btn => btn.style.display = 'table-cell');
+    }
+
+    function guardarEdicion(id) {
+      let registros = obtenerDatos();
+      const index = registros.findIndex(r => r.id === id);
+      if(index === -1) return;
+
+      const fecha = document.getElementById(`edit-fecha-${id}`).value;
+      const carnet = document.getElementById(`edit-carnet-${id}`).value.trim();
+      const nombre = document.getElementById(`edit-nombre-${id}`).value.trim();
+      const anio = document.getElementById(`edit-anio-${id}`).value.trim() || "N/A";
+      const escalafon = document.getElementById(`edit-escalafon-${id}`).value.trim() || "S/N";
+      const moneda = document.getElementById(`edit-moneda-${id}`).value.trim() || "N/A";
+      const opcion = document.getElementById(`edit-opcion-${id}`).value;
+      const monto = parseFloat(document.getElementById(`edit-monto-${id}`).value) || 0;
+
+      if (carnet === '' || nombre === '') {
+        alert('⚠️ El Carnet y el Nombre no pueden quedar vacíos.');
+        return;
+      }
+
+      // Validar que el nuevo carnet no esté duplicado en OTRO cliente
+      if (registros.some((r, i) => i !== index && r.carnet === carnet)) {
+        alert('⚠️ Ya existe otro cliente con este Carnet.');
+        return;
+      }
+
+      registros[index].fecha = fecha;
+      registros[index].carnet = carnet;
+      registros[index].nombre = nombre;
+      registros[index].anio = anio;
+      registros[index].escalafon = escalafon;
+      registros[index].moneda = moneda;
+      registros[index].opcion = opcion;
+      registros[index].monto = monto;
+
+      guardarDatos(registros);
+      alert('✅ Cambios guardados correctamente.');
     }
 
     function agregarRegistro() {
@@ -457,7 +548,7 @@
     function borrarDatos() {
       if (confirm('¡CUIDADO! Esto borrará TODOS los registros. ¿Continuar?')) {
         registrosMemoria = [];
-        try { localStorage.removeItem('registrosEsen_v9'); } catch(e) {}
+        try { localStorage.removeItem('registrosEsen_v10'); } catch(e) {}
         actualizarInterfaz();
       }
     }
@@ -557,72 +648,4 @@
       const elAnio = document.getElementById('filtro-anio');
       const elEscalafon = document.getElementById('filtro-escalafon');
       const elMoneda = document.getElementById('filtro-moneda');
-      const elFecha = document.getElementById('filtro-fecha');
-      const elOpcion = document.getElementById('filtro-opcion');
-
-      if(!elBuscar || !elAnio || !elEscalafon || !elMoneda || !elOpcion) return;
-
-      const fBuscar = elBuscar.value.toLowerCase().trim();
-      const fAnio = elAnio.value.trim();
-      const fEscalafon = elEscalafon.value.toLowerCase().trim();
-      const fMoneda = elMoneda.value.toLowerCase().trim();
-      const fFecha = elFecha.value;
-      const fOpcion = elOpcion.value;
-
-      const tbody = document.getElementById('tabla-registros');
-      tbody.innerHTML = '';
-
-      const registrosFiltrados = registros.filter(r => {
-        const coincideBuscar = r.nombre.toLowerCase().includes(fBuscar) || r.carnet.toLowerCase().includes(fBuscar);
-        const coincideAnio = fAnio === '' || r.anio === fAnio;
-        const coincideEscalafon = fEscalafon === '' || r.escalafon.toLowerCase().includes(fEscalafon);
-        const coincideMoneda = fMoneda === '' || r.moneda.toLowerCase().includes(fMoneda);
-        const coincideFecha = fFecha === '' || r.fecha === fFecha;
-        const coincideOpcion = fOpcion === 'todas' || r.opcion === fOpcion;
-        return coincideBuscar && coincideAnio && coincideEscalafon && coincideMoneda && coincideFecha && coincideOpcion;
-      });
-
-      if (registrosFiltrados.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding: 20px; color: #888;">No hay registros guardados o no coinciden con los filtros.</td></tr>`;
-        return;
-      }
-
-      [...registrosFiltrados].reverse().forEach((r, index) => {
-        let claseBadge = '';
-        let textoOpcion = '';
-        if (r.opcion === 'efectivo') { claseBadge = 'badge-efectivo'; textoOpcion = 'Efectivo'; }
-        if (r.opcion === 'tarjeta') { claseBadge = 'badge-tarjeta'; textoOpcion = 'Tarjeta'; }
-        if (r.opcion === 'transferencia') { claseBadge = 'badge-transferencia'; textoOpcion = 'Transferencia'; }
-        if (r.opcion === 'esperar') { claseBadge = 'badge-esperar'; textoOpcion = 'Esperar'; }
-
-        let fechaMostrar = r.fecha;
-        if(r.fecha && r.fecha.includes('-')){
-          const partes = r.fecha.split('-');
-          if(partes.length === 3) fechaMostrar = `${partes[2]}/${partes[1]}/${partes[0]}`;
-        }
-
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td>${fechaMostrar}</td>
-          <td><strong>${r.carnet}</strong></td>
-          <td>${r.nombre}</td>
-          <td>${r.anio}</td>
-          <td>${r.escalafon}</td>
-          <td>${r.moneda}</td>
-          <td><span class="badge ${claseBadge}">${textoOpcion}</span></td>
-          <td>${r.monto > 0 ? '$' + r.monto.toLocaleString() : '-'}</td>
-          <td class="btn-eliminar" style="display:none;">
-            <button class="btn-order" onclick="moverFila(${index}, 'arriba')" title="Subir">⬆️</button>
-            <button class="btn-order" onclick="moverFila(${index}, 'abajo')" title="Bajar">⬇️</button>
-          </td>
-          <td class="btn-eliminar" style="display:none;"><button onclick="eliminarRegistro(${r.id})" style="background:#dc3545; color:white; border:none; padding:4px 8px; border-radius:4px; cursor:pointer;">X</button></td>
-        `;
-        tbody.appendChild(tr);
-        
-        const btns = tr.querySelectorAll('.btn-eliminar');
-        btns.forEach(btn => btn.style.display = 'table-cell');
-      });
-    }
-  </script>
-</body>
-</html>
+      const elFecha = document.getElementById('filtro-fecha
