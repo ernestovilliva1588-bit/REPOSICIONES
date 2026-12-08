@@ -78,7 +78,6 @@
     .card-transferencia { border-top-color: #fd7e14; }
     .card-esperar { border-top-color: #6c757d; }
 
-    /* GRÁFICOS */
     .charts-row { 
       display: flex; 
       justify-content: center; 
@@ -190,6 +189,11 @@
         <label>Moneda</label>
         <input type="text" id="input-moneda" placeholder="Ej: USD / CUP / MLC">
       </div>
+      <!-- NUEVA COLUMNA: FECHA -->
+      <div class="form-group">
+        <label>Fecha de Registro</label>
+        <input type="date" id="input-fecha">
+      </div>
       <div class="form-group">
         <label>Opción Elegida</label>
         <select id="input-opcion">
@@ -237,7 +241,6 @@
     </div>
   </div>
 
-  <!-- 3 GRÁFICOS: Elecciones, USD y CUP -->
   <div class="charts-row">
     <div class="chart-container">
       <h3>Distribución de Elecciones</h3>
@@ -267,6 +270,7 @@
       <input type="text" id="filtro-anio" placeholder="📅 Filtrar por Año" oninput="actualizarTabla()">
       <input type="text" id="filtro-escalafon" placeholder="📁 Filtrar por Escalafón" oninput="actualizarTabla()">
       <input type="text" id="filtro-moneda" placeholder="💵 Filtrar por Moneda" oninput="actualizarTabla()">
+      <input type="date" id="filtro-fecha" onchange="actualizarTabla()">
       <select id="filtro-opcion" onchange="actualizarTabla()">
         <option value="todas">Todas las Opciones</option>
         <option value="efectivo">Efectivo</option>
@@ -280,6 +284,7 @@
       <table>
         <thead>
           <tr>
+            <th>Fecha</th>
             <th>Carnet</th>
             <th>Nombre</th>
             <th>Año</th>
@@ -310,12 +315,14 @@
     let registrosMemoria = [];
 
     document.addEventListener('DOMContentLoaded', function() {
+      // Poner fecha de hoy por defecto en el formulario
+      document.getElementById('input-fecha').valueAsDate = new Date();
+
       try {
         const ctxElecciones = document.getElementById('graficoElecciones').getContext('2d');
         const ctxDinero = document.getElementById('graficoDinero').getContext('2d');
         const ctxCUP = document.getElementById('graficoCUP').getContext('2d');
         
-        // Gráfico 1: Elecciones
         miGraficoElecciones = new Chart(ctxElecciones, {
           type: 'doughnut',
           data: {
@@ -325,7 +332,6 @@
           options: { responsive: true, maintainAspectRatio: false, cutout: '60%', plugins: { legend: { position: 'bottom', labels: { padding: 15, font: {size: 12, weight: 'bold'} } } } }
         });
 
-        // Gráfico 2: Dinero USD
         miGraficoDinero = new Chart(ctxDinero, {
           type: 'doughnut',
           data: {
@@ -335,7 +341,6 @@
           options: { responsive: true, maintainAspectRatio: false, cutout: '60%', plugins: { legend: { position: 'bottom', labels: { padding: 15, font: {size: 12, weight: 'bold'} } }, tooltip: { callbacks: { label: function(context) { return ' $' + context.raw.toLocaleString('en-US'); } } } } }
         });
 
-        // Gráfico 3: Dinero CUP
         miGraficoCUP = new Chart(ctxCUP, {
           type: 'doughnut',
           data: {
@@ -353,7 +358,7 @@
 
     function obtenerDatos() {
       try {
-        const datos = localStorage.getItem('registrosEsen_v8');
+        const datos = localStorage.getItem('registrosEsen_v9');
         return datos ? JSON.parse(datos) : registrosMemoria;
       } catch(e) {
         return registrosMemoria;
@@ -363,27 +368,23 @@
     function guardarDatos(lista) {
       registrosMemoria = lista; 
       try {
-        localStorage.setItem('registrosEsen_v8', JSON.stringify(lista));
+        localStorage.setItem('registrosEsen_v9', JSON.stringify(lista));
       } catch(e) {}
       actualizarInterfaz();
     }
 
-    // BOTÓN DE GUARDAR MANUAL
     function guardarManual() {
       const registros = obtenerDatos();
       try {
-        localStorage.setItem('registrosEsen_v8', JSON.stringify(registros));
+        localStorage.setItem('registrosEsen_v9', JSON.stringify(registros));
         alert('✅ ¡Datos guardados en la memoria del navegador exitosamente!');
       } catch(e) {
         alert('❌ No se pudo guardar en el navegador. Usa Exportar JSON.');
       }
     }
 
-    // ORDENAR FILAS (Subir / Bajar)
     function moverFila(index, direccion) {
       let registros = obtenerDatos();
-      
-      // La tabla se muestra invertida (los más nuevos arriba)
       const indexReal = registros.length - 1 - index;
       
       if (direccion === 'arriba' && indexReal < registros.length - 1) {
@@ -402,6 +403,8 @@
       const anio = document.getElementById('input-año').value.trim() || "N/A";
       const escalafon = document.getElementById('input-escalafon').value.trim() || "S/N";
       const moneda = document.getElementById('input-moneda').value.trim() || "N/A";
+      const fechaInput = document.getElementById('input-fecha').value;
+      const fecha = fechaInput ? fechaInput : new Date().toISOString().split('T')[0];
       const opcion = document.getElementById('input-opcion').value;
 
       if (carnet === '' || nombre === '') {
@@ -419,6 +422,7 @@
 
       const nuevoRegistro = {
         id: Date.now(),
+        fecha: fecha,
         carnet: carnet,
         nombre: nombre,
         anio: anio,
@@ -431,13 +435,14 @@
       registrosActuales.push(nuevoRegistro);
       guardarDatos(registrosActuales);
 
-      alert(`✅ ¡Registro guardado!\n${nombre} - ${carnet}`);
+      alert(`✅ ¡Registro guardado!\n${nombre} - ${carnet}\nFecha: ${fecha}`);
 
       document.getElementById('input-carnet').value = '';
       document.getElementById('input-nombre').value = '';
       document.getElementById('input-año').value = '';
       document.getElementById('input-escalafon').value = '';
       document.getElementById('input-moneda').value = '';
+      document.getElementById('input-fecha').valueAsDate = new Date();
       document.getElementById('input-opcion').value = 'efectivo'; 
     }
 
@@ -452,7 +457,7 @@
     function borrarDatos() {
       if (confirm('¡CUIDADO! Esto borrará TODOS los registros. ¿Continuar?')) {
         registrosMemoria = [];
-        try { localStorage.removeItem('registrosEsen_v8'); } catch(e) {}
+        try { localStorage.removeItem('registrosEsen_v9'); } catch(e) {}
         actualizarInterfaz();
       }
     }
@@ -552,6 +557,7 @@
       const elAnio = document.getElementById('filtro-anio');
       const elEscalafon = document.getElementById('filtro-escalafon');
       const elMoneda = document.getElementById('filtro-moneda');
+      const elFecha = document.getElementById('filtro-fecha');
       const elOpcion = document.getElementById('filtro-opcion');
 
       if(!elBuscar || !elAnio || !elEscalafon || !elMoneda || !elOpcion) return;
@@ -560,6 +566,7 @@
       const fAnio = elAnio.value.trim();
       const fEscalafon = elEscalafon.value.toLowerCase().trim();
       const fMoneda = elMoneda.value.toLowerCase().trim();
+      const fFecha = elFecha.value;
       const fOpcion = elOpcion.value;
 
       const tbody = document.getElementById('tabla-registros');
@@ -570,16 +577,16 @@
         const coincideAnio = fAnio === '' || r.anio === fAnio;
         const coincideEscalafon = fEscalafon === '' || r.escalafon.toLowerCase().includes(fEscalafon);
         const coincideMoneda = fMoneda === '' || r.moneda.toLowerCase().includes(fMoneda);
+        const coincideFecha = fFecha === '' || r.fecha === fFecha;
         const coincideOpcion = fOpcion === 'todas' || r.opcion === fOpcion;
-        return coincideBuscar && coincideAnio && coincideEscalafon && coincideMoneda && coincideOpcion;
+        return coincideBuscar && coincideAnio && coincideEscalafon && coincideMoneda && coincideFecha && coincideOpcion;
       });
 
       if (registrosFiltrados.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding: 20px; color: #888;">No hay registros guardados o no coinciden con los filtros.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding: 20px; color: #888;">No hay registros guardados o no coinciden con los filtros.</td></tr>`;
         return;
       }
 
-      // Dibujar tabla en orden inverso (los últimos agregados arriba)
       [...registrosFiltrados].reverse().forEach((r, index) => {
         let claseBadge = '';
         let textoOpcion = '';
@@ -588,8 +595,16 @@
         if (r.opcion === 'transferencia') { claseBadge = 'badge-transferencia'; textoOpcion = 'Transferencia'; }
         if (r.opcion === 'esperar') { claseBadge = 'badge-esperar'; textoOpcion = 'Esperar'; }
 
+        // Formatear la fecha para mostrarla bonita (DD/MM/YYYY)
+        let fechaMostrar = r.fecha;
+        if(r.fecha && r.fecha.includes('-')){
+          const partes = r.fecha.split('-');
+          if(partes.length === 3) fechaMostrar = `${partes[2]}/${partes[1]}/${partes[0]}`;
+        }
+
         const tr = document.createElement('tr');
         tr.innerHTML = `
+          <td>${fechaMostrar}</td>
           <td><strong>${r.carnet}</strong></td>
           <td>${r.nombre}</td>
           <td>${r.anio}</td>
