@@ -76,29 +76,34 @@
     .card-transferencia { border-top-color: #fd7e14; }
     .card-esperar { border-top-color: #6c757d; }
 
-    /* === CONTENEDOR DE GRÁFICOS FIJADO === */
+    /* === DISEÑO ELEGANTE DE GRÁFICOS === */
     .charts-row { 
       display: flex; 
       justify-content: center; 
       gap: 30px; 
-      margin-bottom: 20px; 
+      margin-bottom: 30px; 
       flex-wrap: wrap;
     }
     .chart-container { 
       background: var(--card-bg); 
-      padding: 15px; 
+      padding: 25px; 
       border-radius: 15px; 
-      box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.08);
       text-align: center;
-      /* Forzamos el ancho del cuadro */
-      width: 300px; 
+      width: 380px; /* Tamaño ideal para que se vea bien */
     }
-    .chart-container h3 { margin-bottom: 10px; color: var(--primary); font-size: 1rem; }
+    .chart-container h3 { 
+      margin-bottom: 20px; 
+      color: var(--primary); 
+      font-size: 1.1rem;
+      border-bottom: 2px solid #eee;
+      padding-bottom: 10px;
+    }
     
-    /* Aquí está la magia: Caja estricta de 250x250 */
+    /* Caja contenedora estricta para que no se deforme */
     .canvas-box {
-      width: 250px !important;
-      height: 250px !important;
+      width: 320px;
+      height: 320px;
       position: relative;
       margin: 0 auto;
     }
@@ -225,7 +230,7 @@
     </div>
   </div>
 
-  <!-- GRÁFICOS -->
+  <!-- GRÁFICOS DE ALTA CALIDAD -->
   <div class="charts-row">
     <div class="chart-container">
       <h3>Distribución de Elecciones</h3>
@@ -294,30 +299,58 @@
         const ctxElecciones = document.getElementById('graficoElecciones').getContext('2d');
         const ctxDinero = document.getElementById('graficoDinero').getContext('2d');
         
-        // responsive: false hace que Chart.js respete el CSS estricto (250x250)
+        // Gráfico 1: Tipo Dona (Más elegante)
         miGraficoElecciones = new Chart(ctxElecciones, {
-          type: 'pie',
+          type: 'doughnut',
           data: {
-            labels: ['Efectivo', 'Tarjeta', 'Transferencia', 'Esperar'],
-            datasets: [{ data: [0,0,0,0], backgroundColor: ['#28a745', '#007bff', '#fd7e14', '#6c757d'], borderWidth: 2, borderColor: '#fff' }]
+            labels: ['Efectivo', 'Tarjeta', 'Transf.', 'Esperar'],
+            datasets: [{ 
+              data: [0,0,0,0], 
+              backgroundColor: ['#28a745', '#007bff', '#fd7e14', '#6c757d'], 
+              borderWidth: 2, 
+              borderColor: '#fff',
+              hoverOffset: 8
+            }]
           },
           options: { 
-            responsive: false, 
+            responsive: true, 
             maintainAspectRatio: false,
-            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: {size: 10} } } } 
+            cutout: '60%', // Hace el hueco central más grande (estilo dona)
+            plugins: { 
+              legend: { position: 'bottom', labels: { padding: 15, font: {size: 12, weight: 'bold'} } },
+              tooltip: { enabled: true }
+            } 
           }
         });
 
+        // Gráfico 2: Tipo Dona
         miGraficoDinero = new Chart(ctxDinero, {
-          type: 'pie',
+          type: 'doughnut',
           data: {
-            labels: ['Efectivo', 'Tarjeta', 'Transfer.'],
-            datasets: [{ data: [0,0,0], backgroundColor: ['#28a745', '#007bff', '#fd7e14'], borderWidth: 2, borderColor: '#fff' }]
+            labels: ['Efectivo', 'Tarjeta', 'Transf.'],
+            datasets: [{ 
+              data: [0,0,0], 
+              backgroundColor: ['#28a745', '#007bff', '#fd7e14'], 
+              borderWidth: 2, 
+              borderColor: '#fff',
+              hoverOffset: 8
+            }]
           },
           options: { 
-            responsive: false, 
+            responsive: true, 
             maintainAspectRatio: false,
-            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: {size: 10} } } } 
+            cutout: '60%',
+            plugins: { 
+              legend: { position: 'bottom', labels: { padding: 15, font: {size: 12, weight: 'bold'} } },
+              tooltip: { 
+                enabled: true,
+                callbacks: {
+                  label: function(context) {
+                    return ' $' + context.raw.toLocaleString('en-US');
+                  }
+                }
+              }
+            } 
           }
         });
       } catch (e) {
@@ -328,7 +361,7 @@
 
     function obtenerDatos() {
       try {
-        const datos = localStorage.getItem('registrosEsen_v6');
+        const datos = localStorage.getItem('registrosEsen_v7');
         return datos ? JSON.parse(datos) : registrosMemoria;
       } catch(e) {
         return registrosMemoria;
@@ -338,7 +371,7 @@
     function guardarDatos(lista) {
       registrosMemoria = lista; 
       try {
-        localStorage.setItem('registrosEsen_v6', JSON.stringify(lista));
+        localStorage.setItem('registrosEsen_v7', JSON.stringify(lista));
       } catch(e) {
         console.log("Aviso: No se pudo guardar en LocalStorage (Modo Local)");
       }
@@ -401,7 +434,7 @@
     function borrarDatos() {
       if (confirm('¡CUIDADO! Esto borrará TODOS los registros. ¿Continuar?')) {
         registrosMemoria = [];
-        try { localStorage.removeItem('registrosEsen_v6'); } catch(e) {}
+        try { localStorage.removeItem('registrosEsen_v7'); } catch(e) {}
         actualizarInterfaz();
       }
     }
